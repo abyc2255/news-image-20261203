@@ -33,6 +33,15 @@ def picture_size(path):
     return None
 
 
+def picture_is_whole(path):
+    """True when a PNG ends with a valid IEND chunk (a whole image)."""
+    with open(path, "rb") as f:
+        data = f.read()
+    # IEND chunk: 4-byte length (0), 'IEND', 4-byte CRC.
+    return len(data) >= 12 and data[-12:-8] == b"\x00\x00\x00\x00" \
+        and data[-8:-4] == b"IEND"
+
+
 def main():
     here = os.path.dirname(os.path.abspath(__file__))
     src = os.path.join(here, "entry.png")
@@ -52,6 +61,9 @@ def main():
     elif dims[0] > MAX_WIDTH or dims[1] > MAX_HEIGHT:
         problems.append(f"picture cap: entry.png is {dims[0]}x{dims[1]} "
                         f"pixels (max {MAX_WIDTH}x{MAX_HEIGHT})")
+    if dims is not None and not picture_is_whole(src):
+        problems.append("picture: entry.png is not a whole PNG "
+                        "(missing IEND chunk)")
     if problems:
         print("main.py: copied entry.png, but the gate refuses it:",
               file=sys.stderr)
